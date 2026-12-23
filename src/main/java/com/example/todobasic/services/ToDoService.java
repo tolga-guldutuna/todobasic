@@ -1,64 +1,63 @@
 package com.example.todobasic.services;
 
+import com.example.todobasic.dto.ToDodto;
 import com.example.todobasic.entity.ToDo;
 import com.example.todobasic.entity.User;
+import com.example.todobasic.exceptions.ResourceNotFoundException;
 import com.example.todobasic.repository.ToDoRepository;
-import com.example.todobasic.dto.ToDodto;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import javax.transaction.Transactional;
 import java.util.List;
 import java.util.Optional;
-
-/**
- * Created on February, 2021
- *
- * @author tolga
- */
 
 @Service
 @Transactional
 public class ToDoService {
 
-    private ToDoRepository toDoRepository;
+    private final ToDoRepository toDoRepository;
+    private final UserService userService;
 
-    private UserService userService;
-
-    @Autowired
     public ToDoService(ToDoRepository toDoRepository, UserService userService) {
         this.toDoRepository = toDoRepository;
         this.userService = userService;
     }
 
+    @Transactional(readOnly = true)
     public Optional<ToDodto> findById(Long id) {
-        return toDoRepository.findById(id).map(ToDodto::new);
+        return toDoRepository.findByIdAndUserId(id, currentUser().getId()).map(ToDodto::new);
     }
 
-    public List<ToDodto> findToDosByUserId(Long userId) {
-        return toDoRepository.findToDosByUserId(userId);
+    @Transactional(readOnly = true)
+    public List<ToDodto> findCurrentUserToDos() {
+        return toDoRepository.findToDosByUserId(currentUser().getId());
     }
 
-    public void save(ToDodto toDodto) {
-        Optional<String> currentUserOptional = userService.getCurrentUser();
-        if (currentUserOptional.isPresent()) {
-            Optional<User> userOptional = userService.getByUsername(currentUserOptional.get());
-            if (userOptional.isPresent()) {
-                ToDo toDo = new ToDo();
-                toDo.setId(toDodto.getId());
-                toDo.setTitle(toDodto.getTitle());
-                toDo.setDescription(toDodto.getDescription());
-                toDo.setTargetDate(toDodto.getTargetDate());
-                toDo.setCreatedDate(toDodto.getCreatedDate());
-                toDo.setStatus(toDodto.getStatus());
-                toDo.setUser(userOptional.get());
-                toDoRepository.save(toDo);
-            }
+    public void save(ToDodto dto) {
+        User user = currentUser();
+        ToDo todo;
+        if (dto.getId() == 0) {
+            todo = new ToDo();
+            todo.setUser(user);
+        } else {
+            todo = toDoRepository.findByIdAndUserId(dto.getId(), user.getId())
+                    .orElseThrow(ResourceNotFoundException::new);
         }
+        todo.setTitle(dto.getTitle());
+        todo.setDescription(dto.getDescription());
+        todo.setTargetDate(dto.getTargetDate());
+        todo.setStatus(dto.getStatus());
+        toDoRepository.save(todo);
     }
 
     public void delete(Long id) {
-        toDoRepository.findById(id)
-                .ifPresent(toDo -> toDoRepository.delete(toDo));
+        ToDo todo = toDoRepository.findByIdAndUserId(id, currentUser().getId())
+                .orElseThrow(ResourceNotFoundException::new);
+        toDoRepository.delete(todo);
+    }
+
+    private User currentUser() {
+        return userService.getCurrentUser().flatMap(userService::getByUsername)
+                .orElseThrow(ResourceNotFoundException::new);
     }
 }

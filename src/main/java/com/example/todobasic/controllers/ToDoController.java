@@ -3,8 +3,8 @@ package com.example.todobasic.controllers;
 import com.example.todobasic.exceptions.ResourceNotFoundException;
 import com.example.todobasic.dto.ToDodto;
 import com.example.todobasic.services.ToDoService;
-import com.example.todobasic.services.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import org.springframework.validation.BindingResult;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -20,20 +20,15 @@ import java.util.List;
 @Controller
 public class ToDoController {
 
-    private ToDoService todoService;
+    private final ToDoService todoService;
 
-    private UserService userService;
-
-    @Autowired
-    public ToDoController(ToDoService toDoService, UserService userService) {
+    public ToDoController(ToDoService toDoService) {
         this.todoService = toDoService;
-        this.userService = userService;
     }
 
     @GetMapping("/")
     public String indexPage(Model model) {
-        List<ToDodto> todos = todoService.findToDosByUserId(
-                userService.getCurrentUserId().orElseThrow(ResourceNotFoundException::new));
+        List<ToDodto> todos = todoService.findCurrentUserToDos();
         model.addAttribute("todos", todos);
         return "index";
     }
@@ -52,12 +47,15 @@ public class ToDoController {
     }
 
     @PostMapping("/todo/create")
-    public String createTodoPost(@ModelAttribute("todo") ToDodto todo) {
+    public String createTodoPost(@Valid @ModelAttribute("todo") ToDodto todo, BindingResult result) {
+        if (result.hasErrors()) {
+            return "todo";
+        }
         todoService.save(todo);
         return "redirect:/";
     }
 
-    @GetMapping("/todo/delete/{id}")
+    @PostMapping("/todo/delete/{id}")
     public String deleteTodo(@PathVariable Long id) {
         todoService.delete(id);
         return "redirect:/";

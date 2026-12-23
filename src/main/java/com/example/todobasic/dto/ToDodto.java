@@ -4,8 +4,9 @@ import com.example.todobasic.entity.ToDo;
 import com.example.todobasic.entity.status;
 import org.springframework.format.annotation.DateTimeFormat;
 
-import javax.validation.constraints.NotEmpty;
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -19,10 +20,12 @@ public class ToDodto {
 
     private long id;
 
-    @NotEmpty
+    @NotBlank
+    @Size(max = 255)
     private String title;
 
-    @NotEmpty
+    @NotBlank
+    @Size(max = 255)
     private String description;
 
     private String username;
@@ -33,6 +36,7 @@ public class ToDodto {
 
     private LocalDateTime createdDate;
 
+    @NotNull
     private status status;
 
     public ToDodto() {

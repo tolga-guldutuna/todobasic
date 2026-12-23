@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Created on February, 2021
@@ -17,6 +18,8 @@ import java.util.List;
 
 @Repository
 public interface ToDoRepository extends CrudRepository<ToDo, Long> {
+
+    Optional<ToDo> findByIdAndUserId(Long id, Long userId);
 
     @Query("SELECT new com.example.todobasic.dto.ToDodto(t) " +
             "FROM ToDo t " +

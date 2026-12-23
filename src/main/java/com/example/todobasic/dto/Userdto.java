@@ -1,6 +1,7 @@
 package com.example.todobasic.dto;
 
-import javax.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 /**
  * Created on February, 2021
@@ -12,13 +13,14 @@ public class Userdto {
 
     private long id;
 
-    @NotEmpty
+    @NotBlank
+    @Size(max = 50)
     private String username;
 
-    @NotEmpty
+    @NotBlank
     private String password;
 
-    @NotEmpty
+    @NotBlank
     private String matchingPassword;
 
     public Userdto() {
@@ -56,13 +58,4 @@ public class Userdto {
         this.matchingPassword = matchingPassword;
     }
 
-    @Override
-    public String toString() {
-        return "Userdto{" +
-                "id=" + id +
-                ", username='" + username + '\'' +
-                ", password='" + password + '\'' +
-                ", matchingPassword='" + matchingPassword + '\'' +
-                '}';
-    }
 }

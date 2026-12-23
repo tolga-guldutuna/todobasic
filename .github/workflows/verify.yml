@@ -1,0 +1,37 @@
+name: Verify application
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:19-bookworm
+        env:
+          POSTGRES_DB: todobasic_test
+          POSTGRES_USER: todobasic
+          POSTGRES_PASSWORD: ci-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U todobasic -d todobasic_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: ./mvnw -B -ntp clean verify
+      - run: ./mvnw -B -ntp test
+        env:
+          TEST_DB_URL: jdbc:postgresql://localhost:5432/todobasic_test
+          TEST_DB_USER: todobasic
+          TEST_DB_PASSWORD: ci-test-only
