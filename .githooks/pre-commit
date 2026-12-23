@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+git diff --cached --check
+
+staged=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR)
+blocked=0
+while IFS= read -r path; do
+    case "/$path" in
+        */.env.example) ;;
+        */.env|*/.env.*|*/target/*|*/.idea/*|*.iml|*.log|*.mv.db|*.trace.db)
+            printf 'Remove local or generated file from staged changes: %s\n' "$path" >&2
+            blocked=1
+            ;;
+    esac
+done <<EOF
+$staged
+EOF
+exit "$blocked"

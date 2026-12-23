@@ -2,7 +2,7 @@ package com.example.todobasic.entity;
 
 import org.hibernate.annotations.CreationTimestamp;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -38,7 +38,8 @@ public class ToDo {
     private LocalDate targetDate;
 
 
-    @Column
+    @Enumerated(EnumType.ORDINAL)
+    @Column(columnDefinition = "integer")
     private status status;
 
     public ToDo() {

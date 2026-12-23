@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+
+# Git for Windows runs hooks through sh; use its Maven wrapper launcher.
+if [ -n "${WINDIR:-${windir:-}}" ] && command -v powershell.exe >/dev/null 2>&1; then
+    powershell.exe -NoProfile -NonInteractive -Command '& .\mvnw.cmd -B -ntp clean verify; exit $LASTEXITCODE'
+else
+    ./mvnw -B -ntp clean verify
+fi
