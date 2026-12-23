@@ -2,6 +2,8 @@
 
 A Spring Boot MVC task manager with registration, session login, and personal task management.
 
+Each signed-in user can list, add, edit and delete their own tasks. Tasks have a title, description, target date and status. Thymeleaf renders the forms and Spring Security manages the session and CSRF tokens. PostgreSQL stores accounts and tasks.
+
 ## Stack
 
 - Java 25 LTS, Maven Wrapper 3.10.2
@@ -29,6 +31,14 @@ Create a PostgreSQL database and user, then set `DB_URL`, `DB_USER`, `DB_PASSWOR
 
 On Windows use `./mvnw.cmd`. Open http://localhost:8080/login.
 
+| Setting | Purpose |
+|---|---|
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Connection used when running outside Compose |
+| `APP_PORT` | Compose host port, default `18081` |
+| `DB_DDL_AUTO` | `update` for local development or `validate` for an existing compatible schema |
+
+The controllers render pages and bind form input, services enforce ownership, and repositories query persistent records. The supported task statuses use the original database ordinal mapping. For startup failures, use `docker compose ps` and `docker compose logs app postgres`. Use a new port if the local port is occupied.
+
 ## Existing databases
 
 The application retains the `users` and `todos` tables, primary keys, `user_id`, original integer status values, target and creation timestamps, and bcrypt password hashes. The default `DB_DDL_AUTO=update` allows Hibernate to create or update the schema.
@@ -42,5 +52,7 @@ Before an existing database upgrade, create a tested `pg_dump` backup and restor
 ```
 
 The HTTP integration test covers registration, login, validation, task CRUD, CSRF and cross-user isolation. It uses a temporary H2 database by default. To verify PostgreSQL, configure `TEST_DB_URL`, `TEST_DB_USER`, and `TEST_DB_PASSWORD` for a disposable test database and rerun `./mvnw test`. It creates and drops tables in that database. See [development workflow](docs/ai/workflow.md) and [architecture](docs/ai/architecture.md).
+
+Service unit tests check that task ownership comes from the signed-in user and that an unmatched owner-scoped lookup cannot update or delete a task. The [CI workflow](../../actions) runs the Maven checks. See [repository instructions](AGENTS.md) for local conventions.
 
 The old repository tracked database credentials. If those credentials are still in use, rotate them before exposing the upgraded service. The current configuration obtains its password from the environment; previous Git history may retain the old value.
